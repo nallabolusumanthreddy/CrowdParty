@@ -15,6 +15,6 @@ export default function Layout({ children }: { children: React.ReactNode }) {
       <div className="nav-links"><Link href="/leaderboard">Leaderboard</Link><Link href="/display">TV Display</Link></div>
     </nav></header>
     <main className="shell">{children}</main>
-    <footer className="shell footer"><span><Sparkles size={15} /> Baby Mystery</span><Link href="/host">Host preview</Link></footer>
+    <footer className="shell footer"><span><Sparkles size={15} /> Baby Mystery</span><Link href="/host">Parent dashboard</Link></footer>
   </body></html>;
 }

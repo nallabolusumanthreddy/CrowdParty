@@ -1,17 +1,3 @@
-export type Side = 'pink' | 'blue';
-export type Game = {
-  name: string;
-  side: Side;
-  deadline: number;
-  stage: number;
-  question: number;
-  memoryUntil: number;
-  solvedAt: number;
-};
-
-export const SAVE_KEY = 'baby-mystery-game-v1';
-export const ROUND_MS = 25 * 60_000;
-export const MEMORY_MS = 15_000;
 export const DIGITS = ['4', '7', '2', '9'];
 export const CODE = DIGITS.join('');
 export const TITLES = ['Baby Emoji Decoder', 'Baby Word Scramble', 'Baby Object Riddles', 'Picture Memory', 'Secret Number Puzzle'];
@@ -46,47 +32,13 @@ export const MEMORY_QUESTIONS = [
   { prompt: 'Which picture was in the bottom left?', answer: 'Moon' },
   { prompt: 'Which picture was in the bottom right?', answer: 'Star' },
 ];
-const QUESTION_COUNTS = [...QUESTION_SETS.map(set => set.length), MEMORY_QUESTIONS.length, 1];
-
-export function newGame(name: string, side: Side, now: number): Game {
-  return { name: name.trim().slice(0, 40), side, deadline: now + ROUND_MS, stage: 0, question: 0, memoryUntil: 0, solvedAt: 0 };
-}
-
-export function readGame(raw: string | null): Game | null {
-  if (!raw) return null;
-  try {
-    const game = JSON.parse(raw) as Game | null;
-    if (!game || typeof game.name !== 'string' || !game.name.trim() || game.name.length > 40 ||
-      (game.side !== 'pink' && game.side !== 'blue') || !Number.isSafeInteger(game.deadline) ||
-      !Number.isSafeInteger(game.stage) || game.stage < 0 || game.stage > TITLES.length ||
-      !Number.isSafeInteger(game.question) || game.question < 0 ||
-      game.question >= (QUESTION_COUNTS[game.stage] ?? 1) ||
-      !Number.isSafeInteger(game.memoryUntil) || game.memoryUntil < 0 ||
-      !Number.isSafeInteger(game.solvedAt) || game.solvedAt < 0 ||
-      Boolean(game.solvedAt) !== (game.stage === TITLES.length)) return null;
-    return game;
-  } catch {
-    return null;
-  }
-}
-
-export function normalize(value: string) {
+function normalize(value: string) {
   return value.toLowerCase().replace(/^(?:\s*)(?:a |an |the )/, '').replace(/[^a-z0-9]/g, '');
 }
 
-export function advance(game: Game, answer: string, now: number): Game {
-  if (game.solvedAt || now >= game.deadline) return game;
-  const answers = game.stage === 4 ? [CODE] : game.stage === 3
-    ? (game.memoryUntil && now >= game.memoryUntil ? [MEMORY_QUESTIONS[game.question].answer] : [])
-    : QUESTION_SETS[game.stage][game.question].answers;
-  const correct = game.stage === 4 ? answer.trim() === CODE : answers.some(value => normalize(value) === normalize(answer));
-  if (!correct) return game;
-  if (game.question + 1 < QUESTION_COUNTS[game.stage]) return { ...game, question: game.question + 1 };
-  const stage = game.stage + 1;
-  return { ...game, stage, question: 0, solvedAt: stage === TITLES.length ? now : 0 };
-}
-
-export function clock(ms: number) {
-  const seconds = Math.max(0, Math.ceil(ms / 1000));
-  return [Math.floor(seconds / 60), seconds % 60].map(value => String(value).padStart(2, '0')).join(':');
+export function matchesAnswer(stage: number, question: number, answer: string, studied: boolean) {
+  if (stage === 4) return answer.trim() === CODE;
+  const answers = stage === 3 ? (studied ? [MEMORY_QUESTIONS[question].answer] : [])
+    : QUESTION_SETS[stage][question].answers;
+  return answers.some(value => normalize(value) === normalize(answer));
 }

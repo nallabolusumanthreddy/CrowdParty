@@ -1,125 +1,116 @@
 'use client';
 
-import { useEffect, useState } from 'react';
+import { useState } from 'react';
 import Link from 'next/link';
-import { Check, Clock3, KeyRound, Lightbulb, LockKeyhole, Sparkles, Trophy } from 'lucide-react';
-import { advance, clock, DIGITS, MEMORY_MS, MEMORY_QUESTIONS, PICTURES, QUESTION_SETS, readGame, SAVE_KEY, TITLES, type Game } from '../../lib/game';
-
-function Confetti() {
-  return <div className="confetti" aria-hidden="true">{Array.from({ length: 20 }, (_, index) =>
-    <i key={index} style={{ left: `${index * 5 + 2}%`, animationDelay: `${(index % 5) * 0.065}s` }} />)}</div>;
-}
+import { Clock3, KeyRound, Lightbulb, LockKeyhole, Sparkles } from 'lucide-react';
+import { clock, remainingTime, type PartyView } from '../../lib/party';
+import { partyAction, useParty } from '../../lib/use-party';
+import { Reveal } from '../party-widgets';
 
 export default function PlayPage() {
-  const [game, setGame] = useState<Game | null>(null);
-  const [ready, setReady] = useState(false);
-  const [now, setNow] = useState(0);
-  const [answer, setAnswer] = useState('');
-  const [hint, setHint] = useState(false);
-  const [feedback, setFeedback] = useState('');
-  const [storageError, setStorageError] = useState(false);
-  const [celebrate, setCelebrate] = useState(false);
+  const { view, now, error, accept } = useParty();
+  const [busy, setBusy] = useState(false);
+  if (!view) return <section className="panel game-panel"><p role="status">{error || 'Loading your mystery…'}</p></section>;
+  const { team, puzzle, party } = view;
+  if (party.status === 'reveal') return <section className="panel game-panel centered display">
+    <Reveal view={view} now={now} />{error && <p role="status">{error}</p>}
+  </section>;
+  if (!team) return <section className="panel game-panel centered"><h1>Join the current party</h1>
+    <p>Choose a team name and prediction to play.</p><Link href="/" className="primary">Back to welcome</Link>
+  </section>;
 
-  useEffect(() => {
-    try { setGame(readGame(localStorage.getItem(SAVE_KEY))); }
-    catch { setStorageError(true); }
-    setNow(Date.now());
-    setReady(true);
-    const interval = window.setInterval(() => setNow(Date.now()), 250);
-    return () => window.clearInterval(interval);
-  }, []);
+  const timeLeft = remainingTime(party, now);
+  const expired = timeLeft <= 0;
+  const complete = team.stage === 5;
+  const active = party.status === 'running' && !expired;
 
-  function save(next: Game) {
-    try { localStorage.setItem(SAVE_KEY, JSON.stringify(next)); }
-    catch { setStorageError(true); }
-    setGame(next);
-  }
-
-  if (!ready) return <section className="panel game-panel"><p role="status">Loading your mystery…</p></section>;
-  if (!game) return <section className="panel game-panel centered"><h1>Join a team first</h1><p>{storageError ? 'Enable browser storage to save and resume your game.' : 'Choose a team name and side to start the mystery.'}</p><Link href="/" className="primary">Back to welcome</Link></section>;
-
-  const active = game;
-  const expired = now >= active.deadline;
-  const stage = active.stage;
-  const complete = Boolean(active.solvedAt);
-  const memorizing = stage === 3 && active.memoryUntil > now;
-  const question = stage < 3 ? QUESTION_SETS[stage][active.question] : null;
-  const memory = stage === 3 ? MEMORY_QUESTIONS[active.question] : null;
-  const questionCount = stage < 3 ? QUESTION_SETS[stage].length : MEMORY_QUESTIONS.length;
-
-  function submit(value: string) {
-    const next = advance(active, value, Date.now());
-    if (next === active) {
-      setFeedback('Good try! Take another look and try again.');
-      return;
+  async function submit(action: 'study' | 'answer', answer?: string) {
+    setBusy(true);
+    try {
+      const next = await partyAction<PartyView & { correct: boolean }>({ action, answer, round: party.round, revision: team.revision });
+      accept(next);
+      if (next.correct) requestAnimationFrame(() => document.getElementById('puzzle-title')?.focus());
+      return next.correct ? '' : 'Good try! Take another look and try again.';
+    } catch (error) {
+      return error instanceof Error ? error.message : 'Could not submit. Try again.';
+    } finally {
+      setBusy(false);
     }
-    const finishedPuzzle = next.stage !== active.stage;
-    save(next);
-    setAnswer('');
-    setHint(false);
-    setCelebrate(finishedPuzzle);
-    setFeedback(finishedPuzzle ? (next.solvedAt ? '' : `Puzzle solved! You found digit ${DIGITS[active.stage]}.`) : 'Correct! Here’s your next clue.');
-    window.requestAnimationFrame(() => document.getElementById('puzzle-title')?.focus());
   }
 
   return <div className="play-wrap">
     <section className="panel score" aria-label="Game progress">
-      <div className="score-top"><div><strong>{active.name}</strong><span className={`side-label ${active.side}`}>Team {active.side === 'pink' ? 'Pink' : 'Blue'}</span></div><span className="clock" aria-label="Time remaining"><Clock3 size={20} />{clock(active.deadline - (active.solvedAt || now))}</span></div>
-      <div className="progress-label"><span>Puzzle progress</span><strong>{stage} of 5 solved</strong></div>
-      <progress max={5} value={stage} aria-label="Puzzles solved" />
-      <div className="digits" aria-label="Collected digits"><KeyRound size={18} />{DIGITS.map((digit, index) => <span key={index} aria-label={index < stage ? digit : 'Hidden digit'}>{index < stage ? digit : <LockKeyhole size={16} />}</span>)}</div>
+      <div className="score-top"><div><strong>{team.name}</strong><span className={`side-label ${team.side}`}>Team {team.side === 'pink' ? 'Pink' : 'Blue'}</span></div>
+        <span className="clock" aria-label={`Time remaining ${clock(timeLeft)}`}><Clock3 size={20} aria-hidden="true" />{clock(timeLeft)}</span></div>
+      <div className="progress-label"><span>Puzzle progress</span><strong>{team.stage} of 5 solved</strong></div>
+      <progress max={5} value={team.stage} aria-label="Puzzles solved" />
+      <div className="digits" aria-label="Collected digits"><KeyRound size={18} aria-hidden="true" />
+        {Array.from({ length: 4 }, (_, index) => <span key={index} aria-label={puzzle?.digits[index] ?? 'Hidden digit'}>
+          {puzzle?.digits[index] ?? <LockKeyhole size={16} aria-hidden="true" />}</span>)}</div>
     </section>
-    <section className={`panel game-panel ${complete || expired ? 'centered' : ''}`}>
-      {celebrate && <Confetti key={stage} />}
-      {storageError && <p role="alert" className="feedback">Browser storage is unavailable. Keep this page open to continue.</p>}
+    <section className={`panel game-panel ${!active || complete ? 'centered' : ''}`}>
+      {error && <p role="status">{error}</p>}
       {complete ? <>
-        <div className="chest chest-open" aria-hidden="true"><i /><Sparkles size={25} /></div><h1 id="puzzle-title" tabIndex={-1}>Mystery Solved!</h1><h2>Gather Everyone for the Big Reveal!</h2>
-        <p>You unlocked the treasure chest. It’s time for the parents to share the surprise.</p><Link className="primary" href="/display"><Trophy size={18} /> Open TV Display</Link>
+        <div className="chest chest-open" aria-hidden="true"><i /><Sparkles size={25} /></div>
+        <h1 id="puzzle-title" tabIndex={-1}>Mystery Solved!</h1><h2>Gather everyone for the big reveal!</h2>
+        <p>You unlocked the treasure chest. The parents will start the reveal when everyone is ready.</p>
+        <Link className="primary" href="/display">Open TV Display</Link>
       </> : expired ? <>
-        <div className="result-icon" aria-hidden="true">⏰</div><h1>Time’s up!</h1><p>You solved {stage} of 5 puzzles. Start a fresh round for another try.</p><Link className="primary" href="/">Back to welcome</Link>
+        <h1>Time’s up!</h1><p>You solved {team.stage} of 5 puzzles. Stay here for the reveal.</p>
+      </> : party.status === 'waiting' ? <>
+        <h1>You’re registered!</h1><p>The first puzzle will open when the host starts the game.</p>
       </> : <>
-        <div className="eyebrow"><Sparkles size={15} /> Puzzle {stage + 1} of 5</div>
-        <h1 id="puzzle-title" tabIndex={-1}>{TITLES[stage]}</h1>
-        {stage !== 4 && <p>{stage === 3 && !active.memoryUntil ? 'Study the picture grid for 15 seconds. Then answer three questions about where the pictures were.' : memorizing ? 'Remember each picture and its position.' : `Question ${active.question + 1} of ${questionCount}`}</p>}
-        {question && <>
-          <p className={`clue ${stage < 2 ? 'large-clue' : ''}`}>{question.prompt}</p>
-          <form onSubmit={event => { event.preventDefault(); submit(answer); }}>
-            <label className="field-label" htmlFor="answer">Your answer</label><input id="answer" value={answer} maxLength={60} onChange={event => setAnswer(event.target.value)} required autoComplete="off" />
-            <div className="actions"><button className="primary">Check answer</button><button type="button" className="secondary" aria-expanded={hint} onClick={() => setHint(!hint)}><Lightbulb size={17} /> {hint ? 'Hide hint' : 'Show hint'}</button></div>
-          </form>
-          {hint && <p className="hint">{question.hint}</p>}
-        </>}
-        {memory && (!active.memoryUntil ? <button className="primary" onClick={() => {
-          const start = Date.now();
-          if (start >= active.deadline) return;
-          setNow(start);
-          setFeedback('');
-          save({ ...active, memoryUntil: start + MEMORY_MS });
-        }}>Show pictures</button> : memorizing ? <>
-          <span className="clock"><Clock3 size={18} />{clock(active.memoryUntil - now)}</span>
-          <div className="memory-grid">{PICTURES.map(picture => <div key={picture.label}><span aria-hidden="true">{picture.icon}</span>{picture.label}</div>)}</div>
-        </> : <>
-          <p className="clue">{memory.prompt}</p>
-          <div className="memory-options">{PICTURES.map(picture => <button key={picture.label} className="secondary" onClick={() => submit(picture.label)}><span aria-hidden="true">{picture.icon}</span>{picture.label}</button>)}</div>
-          <button className="text-button" onClick={() => {
-            const start = Date.now();
-            if (start >= active.deadline) return;
-            setNow(start);
-            setFeedback('');
-            save({ ...active, question: 0, memoryUntil: start + MEMORY_MS });
-          }}>Study pictures again and restart this puzzle</button>
-        </>)}
-        {stage === 4 && <>
-          <div className="chest" aria-hidden="true"><i /><LockKeyhole size={25} /></div>
-          <p className="clue">Read the four digits above in the order you collected them, from the emoji puzzle to picture memory. Enter the code to open the chest.</p>
-          <form onSubmit={event => { event.preventDefault(); submit(answer); }}>
-            <label className="field-label" htmlFor="code">Four-digit code</label>
-            <input id="code" inputMode="numeric" pattern="[0-9]{4}" maxLength={4} value={answer} onChange={event => setAnswer(event.target.value.replace(/\D/g, ''))} required autoComplete="off" />
-            <div className="actions"><button className="primary"><KeyRound size={17} /> Unlock the chest</button></div>
-          </form>
-        </>}
-        <div role="status" aria-live="polite">{feedback && <p className="feedback">{celebrate && <Check size={18} />}{feedback}</p>}</div>
+        {party.status === 'paused' && <p className="feedback" role="status">The host paused the game. Your progress is saved.</p>}
+        {puzzle && <PuzzleForm key={`${party.round}:${team.revision}`} view={view} timeLeft={timeLeft}
+          disabled={!active || busy || !!error} submit={submit} />}
       </>}
     </section>
   </div>;
+}
+
+function PuzzleForm({ view, timeLeft, disabled, submit }: {
+  view: PartyView; timeLeft: number; disabled: boolean;
+  submit: (action: 'study' | 'answer', answer?: string) => Promise<string>;
+}) {
+  const { team, puzzle } = view;
+  const [answer, setAnswer] = useState('');
+  const [hint, setHint] = useState(false);
+  const [feedback, setFeedback] = useState('');
+  const isCode = team.stage === 4;
+  const isMemory = team.stage === 3;
+  const studyLeft = team.memory_until === null ? 0 : Math.max(0, timeLeft - team.memory_until);
+  async function send(action: 'study' | 'answer', value?: string) {
+    setFeedback(await submit(action, value));
+  }
+  return <>
+    <div className="eyebrow"><Sparkles size={15} /> Puzzle {team.stage + 1} of 5</div>
+    <h1 id="puzzle-title" tabIndex={-1}>{puzzle.title}</h1>
+    {puzzle.count && <p>Question {team.question + 1} of {puzzle.count}</p>}
+    {puzzle.prompt && <p className={`clue ${team.stage < 2 ? 'large-clue' : ''}`}>{puzzle.prompt}</p>}
+    {isMemory ? team.memory_until === null ? <>
+      <p>Study the grid for 15 seconds, then answer three questions about where the pictures were.</p>
+      <button className="primary" disabled={disabled} onClick={() => void send('study')}>Show pictures</button>
+    </> : studyLeft > 0 && puzzle.pictures ? <>
+      <span className="clock" aria-label="Study time remaining">{clock(studyLeft)}</span>
+      <div className="memory-grid">{puzzle.pictures.map(picture => <div key={picture.label}><span aria-hidden="true">{picture.icon}</span>{picture.label}</div>)}</div>
+    </> : puzzle.options ? <>
+      <div className="memory-options">{puzzle.options.map(picture => <button key={picture.label} className="secondary"
+        disabled={disabled} onClick={() => void send('answer', picture.label)}><span aria-hidden="true">{picture.icon}</span>{picture.label}</button>)}</div>
+      <button className="text-button" disabled={disabled} onClick={() => void send('study')}>Study pictures again and restart this puzzle</button>
+    </> : <p role="status">Loading the memory question…</p> : <>
+      {isCode && <><div className="chest" aria-hidden="true"><i /><LockKeyhole size={25} /></div>
+        <p className="clue">Enter the four digits in the order you collected them to open the chest.</p></>}
+      <form onSubmit={event => { event.preventDefault(); if (!disabled) void send('answer', answer); }}>
+        <label className="field-label" htmlFor="answer">{isCode ? 'Four-digit code' : 'Your answer'}</label>
+        <input id="answer" value={answer} inputMode={isCode ? 'numeric' : 'text'} pattern={isCode ? '[0-9]{4}' : undefined}
+          maxLength={isCode ? 4 : 60} onChange={event => setAnswer(isCode ? event.target.value.replace(/\D/g, '') : event.target.value)}
+          disabled={disabled} required autoComplete="off" />
+        <div className="actions"><button className="primary" disabled={disabled}>{isCode ? 'Unlock the chest' : 'Check answer'}</button>
+          {puzzle.hint && <button type="button" className="secondary" aria-expanded={hint} onClick={() => setHint(!hint)}>
+            <Lightbulb size={17} /> {hint ? 'Hide hint' : 'Show hint'}</button>}</div>
+      </form>
+      {hint && <p className="hint">{puzzle.hint}</p>}
+    </>}
+    <div role="status">{feedback && <p className="feedback">{feedback}</p>}</div>
+  </>;
 }

@@ -95,3 +95,11 @@ table{width:100%;text-align:left;margin-top:1rem}th,td{padding:.7rem .3rem;borde
 .chest-open{margin-bottom:1rem;background:#c28754;border-radius:8px 8px 13px 13px}
 .chest-open i{height:23px;top:-14px;border-radius:10px 10px 0 0;transform:rotate(-11deg);transform-origin:left bottom}
 .chest-open svg{transform:translateY(-20px);color:#8e5b1f}
+
+.join-qr{display:grid;justify-items:center;gap:.45rem;width:fit-content;margin:1rem auto 0;color:var(--plum);font-weight:700}
+.join-qr img{border:1px solid var(--line);border-radius:12px}
+.reveal-count{font-size:clamp(2.6rem,10vw,6rem);font-weight:800;font-variant-numeric:tabular-nums}
+.reveal-result{padding:clamp(1.4rem,5vw,3rem);text-align:center;border-radius:20px}
+.reveal-result.girl{background:#fceaf2;color:#87335b}
+.reveal-result.boy{background:#eaf3ff;color:#2b5686}
+.game-panel input+.field-label{margin-top:.8rem}
