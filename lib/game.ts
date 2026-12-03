@@ -11,15 +11,15 @@ export const QUESTION_SETS = [
   ],
   [
     { prompt: 'P R A D I E', answers: ['diaper'], hint: 'You change this several times a day.' },
-    { prompt: 'B I R C', answers: ['crib'], hint: 'A little bed with rails.' },
+    { prompt: 'R B C I', answers: ['crib'], hint: 'A little bed with rails.' },
     { prompt: 'E S I O N E', answers: ['onesie'], hint: 'A one-piece outfit.' },
-    { prompt: 'T L E T A R', answers: ['rattle'], hint: 'Shake it to make a sound.' },
+    { prompt: 'T A L R E T', answers: ['rattle'], hint: 'Shake it to make a sound.' },
     { prompt: 'L E R T S L O R', answers: ['stroller'], hint: 'Push it on a walk.' },
   ],
   [
-    { prompt: 'I catch every drip, and I hang around a little neck. What am I?', answers: ['bib', 'baby bib'], hint: 'You put it on before feeding time.' },
+    { prompt: 'I take the spills so the outfit stays clean. I come off when the spoon goes away. What am I?', answers: ['bib', 'baby bib'], hint: 'It fastens around the baby’s neck before feeding.' },
     { prompt: 'I have no words, but I help soothe a baby who wants to suck. What am I?', answers: ['pacifier', 'dummy', 'soother', 'binky'], hint: 'Some families call it a binky.' },
-    { prompt: 'I am soft and warm and wrap a sleepy baby up snug. What am I?', answers: ['blanket', 'baby blanket', 'swaddle', 'swaddle blanket'], hint: 'Think of a soft cover or wrap.' },
+    { prompt: 'I start out flat, but a few folds turn me into a cozy little bundle. What am I?', answers: ['blanket', 'baby blanket', 'swaddle', 'swaddle blanket'], hint: 'Think of a soft wrap for a sleepy baby.' },
   ],
 ];
 
