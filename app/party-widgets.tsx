@@ -6,6 +6,7 @@ import { clock, remainingTime, type PartyView, type Standing } from '../lib/part
 
 const motionQuery = '(prefers-reduced-motion: reduce)';
 const gardenPoster = '/reveal-garden.webp';
+const giftOpeningTime = 4.2;
 
 function subscribeToMotionPreference(notify: () => void) {
   const media = window.matchMedia(motionQuery);
@@ -56,15 +57,19 @@ function GardenReveal({ gender }: { gender: NonNullable<PartyView['gender']> }) 
   const revealed = usePoster || showResult;
 
   return <div className={`reveal-result${revealed ? ` ${gender}` : ''}`}>
-    <div role="status"><h1>{revealed ? `It’s a ${gender}!` : 'The big reveal'}</h1></div>
+    <div role="status"><h1 key={String(revealed)} className={revealed ? 'reveal-heading' : undefined}>
+      {revealed ? `It’s a ${gender}!` : 'The big reveal'}
+    </h1></div>
     {usePoster ? <Image className="reveal-media" src={gardenPoster} width={960} height={540}
       alt="Parents in a sari and kurta opening a gift box in a flowering garden" unoptimized loading="eager" />
       : <video className="reveal-media" width={960} height={540} src="/reveal-garden.mp4"
         aria-label="Animated parents meeting and opening a gift box in a flowering garden"
         autoPlay muted playsInline controls
-        onTimeUpdate={event => { if (event.currentTarget.currentTime >= 3.05) setShowResult(true); }}
+        onTimeUpdate={event => { if (event.currentTarget.currentTime >= giftOpeningTime) setShowResult(true); }}
         onEnded={() => setShowResult(true)} onError={() => setVideoFailed(true)} />}
-    {!revealed && <button className="text-button" type="button"
-      onClick={() => setShowResult(true)}>Show result now</button>}
+    {!usePoster && <div className="reveal-skip">
+      {!revealed && <button className="text-button" type="button"
+        onClick={() => setShowResult(true)}>Show result now</button>}
+    </div>}
   </div>;
 }
