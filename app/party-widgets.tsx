@@ -1,7 +1,21 @@
 'use client';
 
 import Image from 'next/image';
+import { useState, useSyncExternalStore } from 'react';
 import { clock, remainingTime, type PartyView, type Standing } from '../lib/party';
+
+const motionQuery = '(prefers-reduced-motion: reduce)';
+const gardenPoster = '/reveal-garden.webp';
+
+function subscribeToMotionPreference(notify: () => void) {
+  const media = window.matchMedia(motionQuery);
+  media.addEventListener('change', notify);
+  return () => media.removeEventListener('change', notify);
+}
+
+function prefersReducedMotion() {
+  return window.matchMedia(motionQuery).matches;
+}
 
 export function PartyStatus({ view, now }: { view: PartyView; now: number }) {
   const timeLeft = remainingTime(view.party, now);
@@ -31,11 +45,26 @@ export function Reveal({ view, now }: { view: PartyView; now: number }) {
     <h1>The big reveal</h1>
     <p className="reveal-count" role="status" aria-atomic="true">{seconds || 'Revealing…'}</p>
   </>;
-  return <div key={view.party.round} className={`reveal-result ${view.gender}`}>
-    <div className="confetti" aria-hidden="true">{Array.from({ length: 30 }, (_, index) =>
-      <i key={index} style={{ left: `${index * 3.3 + 1}%`, animationDelay: `${(index % 7) * 0.07}s` }} />)}</div>
-    <h1 role="status">It’s a {view.gender}!</h1>
-    <Image className="reveal-parents" src="/reveal-parents.webp" width={1080} height={720}
-      alt="Illustrated parents in a sari and kurta opening a gift box together" unoptimized loading="eager" />
+  return <GardenReveal key={view.party.round} gender={view.gender} />;
+}
+
+function GardenReveal({ gender }: { gender: NonNullable<PartyView['gender']> }) {
+  const reducedMotion = useSyncExternalStore(subscribeToMotionPreference, prefersReducedMotion, () => true);
+  const [showResult, setShowResult] = useState(false);
+  const [videoFailed, setVideoFailed] = useState(false);
+  const usePoster = reducedMotion || videoFailed;
+  const revealed = usePoster || showResult;
+
+  return <div className={`reveal-result${revealed ? ` ${gender}` : ''}`}>
+    <div role="status"><h1>{revealed ? `It’s a ${gender}!` : 'The big reveal'}</h1></div>
+    {usePoster ? <Image className="reveal-media" src={gardenPoster} width={960} height={540}
+      alt="Parents in a sari and kurta opening a gift box in a flowering garden" unoptimized loading="eager" />
+      : <video className="reveal-media" width={960} height={540} src="/reveal-garden.mp4"
+        aria-label="Animated parents meeting and opening a gift box in a flowering garden"
+        autoPlay muted playsInline controls
+        onTimeUpdate={event => { if (event.currentTarget.currentTime >= 3.05) setShowResult(true); }}
+        onEnded={() => setShowResult(true)} onError={() => setVideoFailed(true)} />}
+    {!revealed && <button className="text-button" type="button"
+      onClick={() => setShowResult(true)}>Show result now</button>}
   </div>;
 }

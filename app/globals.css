@@ -81,10 +81,6 @@ progress{display:block;width:100%;height:10px;accent-color:var(--plum)}
 .display{padding-block:clamp(2rem,10vw,6rem)}.preview-stats{display:flex;justify-content:center;gap:.7rem;margin:1rem 0;flex-wrap:wrap}
 .preview-stats div{padding:.75rem;background:#f8eff7;border-radius:12px}.preview-stats dd{font-size:1.6rem;font-weight:700}
 table{width:100%;text-align:left;margin-top:1rem}th,td{padding:.7rem .3rem;border-bottom:1px solid var(--line)}td .side-label{margin:.15rem 0 .1rem .45rem}
-.confetti{position:absolute;inset:0;pointer-events:none;overflow:hidden}
-.confetti i{position:absolute;top:-15px;width:8px;height:13px;background:#e6a3bf;animation:fall 1.25s ease-in forwards}
-.confetti i:nth-child(3n){background:#aaceef}.confetti i:nth-child(3n + 1){background:#e5be70}
-@keyframes fall{to{transform:translate(28px,360px) rotate(420deg);opacity:0}}
 @media(max-width:700px){.hero{grid-template-columns:1fr;padding-top:2rem}.hero-art{width:min(100%,380px);margin:auto}}
 @media(max-width:385px){.nav{gap:.4rem}.nav-links{gap:.5rem;font-size:.82rem}.brand{font-size:1rem;gap:.35rem}.brand-icon{width:32px;height:32px}}
 @media(prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
@@ -100,6 +96,7 @@ table{width:100%;text-align:left;margin-top:1rem}th,td{padding:.7rem .3rem;borde
 .join-qr img{border:1px solid var(--line);border-radius:12px}
 .reveal-count{font-size:clamp(2.6rem,10vw,6rem);font-weight:800;font-variant-numeric:tabular-nums}
 .reveal-result{
+  --reveal-tint:#faecd7;--reveal-edge:#f6e1c2;
   position:relative;isolation:isolate;overflow:hidden;
   padding:clamp(1.4rem,5vw,3rem);text-align:center;
   border:1px solid #dfba7e;border-radius:20px;
@@ -118,5 +115,5 @@ table{width:100%;text-align:left;margin-top:1rem}th,td{padding:.7rem .3rem;borde
 }
 .reveal-result.girl{--reveal-tint:#f9dfec;--reveal-edge:#efd0e4;color:#87335b}
 .reveal-result.boy{--reveal-tint:#e1edfc;--reveal-edge:#cedff6;color:#2b5686}
-.reveal-parents{display:block;width:min(100%,32rem);height:auto;margin:.75rem auto 0}
+.reveal-media{display:block;width:min(100%,38rem);height:auto;margin:.75rem auto 0;border-radius:12px}
 .game-panel input+.field-label{margin-top:.8rem}
