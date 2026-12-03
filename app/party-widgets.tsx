@@ -1,5 +1,6 @@
 'use client';
 
+import Image from 'next/image';
 import { clock, remainingTime, type PartyView, type Standing } from '../lib/party';
 
 export function PartyStatus({ view, now }: { view: PartyView; now: number }) {
@@ -31,10 +32,10 @@ export function Reveal({ view, now }: { view: PartyView; now: number }) {
     <p className="reveal-count" role="status" aria-atomic="true">{seconds || 'Revealing…'}</p>
   </>;
   return <div key={view.party.round} className={`reveal-result ${view.gender}`}>
-    <div className="reveal-garland" aria-hidden="true" />
     <div className="confetti" aria-hidden="true">{Array.from({ length: 30 }, (_, index) =>
       <i key={index} style={{ left: `${index * 3.3 + 1}%`, animationDelay: `${(index % 7) * 0.07}s` }} />)}</div>
     <h1 role="status">It’s a {view.gender}!</h1>
-    <p><span lang="hi">बधाई हो!</span> Congratulations to the family.</p>
+    <Image className="reveal-parents" src="/reveal-parents.webp" width={1080} height={720}
+      alt="Illustrated parents in a sari and kurta opening a gift box together" unoptimized loading="eager" />
   </div>;
 }
