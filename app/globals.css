@@ -99,8 +99,24 @@ table{width:100%;text-align:left;margin-top:1rem}th,td{padding:.7rem .3rem;borde
 .join-qr{display:grid;justify-items:center;gap:.45rem;width:fit-content;margin:1rem auto 0;color:var(--plum);font-weight:700}
 .join-qr img{border:1px solid var(--line);border-radius:12px}
 .reveal-count{font-size:clamp(2.6rem,10vw,6rem);font-weight:800;font-variant-numeric:tabular-nums}
-.reveal-result{padding:clamp(1.4rem,5vw,3rem);text-align:center;border-radius:20px}
-.reveal-result.girl{background:#fceaf2;color:#87335b}
-.reveal-result.boy{background:#eaf3ff;color:#2b5686}
+.reveal-result{
+  position:relative;isolation:isolate;overflow:hidden;
+  padding:clamp(1.4rem,5vw,3rem);text-align:center;
+  border:1px solid #dfba7e;border-radius:20px;
+  background:
+    radial-gradient(circle at 10% 23%,#c7974d 0 2px,transparent 3px),
+    radial-gradient(circle at 90% 23%,#c7974d 0 2px,transparent 3px),
+    radial-gradient(circle at 15% 67%,#c7974d 0 1px,transparent 2px),
+    radial-gradient(circle at 85% 67%,#c7974d 0 1px,transparent 2px),
+    radial-gradient(ellipse at 50% 45%,#fff8e7 8%,transparent 74%),
+    linear-gradient(155deg,#fffaf1,var(--reveal-tint) 55%,var(--reveal-edge));
+  box-shadow:0 12px 28px #78512c18;
+}
+.reveal-result::before{
+  content:"";position:absolute;z-index:-1;inset:6px;pointer-events:none;
+  border:1px solid #a7733538;border-radius:14px;
+}
+.reveal-result.girl{--reveal-tint:#f9dfec;--reveal-edge:#efd0e4;color:#87335b}
+.reveal-result.boy{--reveal-tint:#e1edfc;--reveal-edge:#cedff6;color:#2b5686}
 .reveal-parents{display:block;width:min(100%,32rem);height:auto;margin:.75rem auto 0}
 .game-panel input+.field-label{margin-top:.8rem}
