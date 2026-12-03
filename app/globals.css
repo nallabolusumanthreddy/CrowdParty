@@ -118,9 +118,7 @@ table{width:100%;text-align:left;margin-top:1rem}th,td{padding:.7rem .3rem;borde
 }
 .reveal-result.girl{--reveal-tint:#f9dfec;--reveal-edge:#efd0e4;color:#87335b}
 .reveal-result.boy{--reveal-tint:#e1edfc;--reveal-edge:#cedff6;color:#2b5686}
-.reveal-media{display:block;width:min(100%,38rem);height:auto;margin:.75rem auto 0;border-radius:12px}
+.reveal-media{display:block;width:min(100%,38rem);height:auto;margin:.75rem auto 0}
 .reveal-heading{animation:reveal-heading-in .65s ease-out both}
 @keyframes reveal-heading-in{from{opacity:0;transform:translateY(3px)}}
-.reveal-skip{min-height:2rem;display:grid;place-items:center;margin-top:.55rem}
-.game-panel .reveal-skip .text-button{margin-top:0}
 .game-panel input+.field-label{margin-top:.8rem}

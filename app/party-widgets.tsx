@@ -1,22 +1,7 @@
 'use client';
 
 import Image from 'next/image';
-import { useState, useSyncExternalStore } from 'react';
 import { clock, remainingTime, type PartyView, type Standing } from '../lib/party';
-
-const motionQuery = '(prefers-reduced-motion: reduce)';
-const gardenPoster = '/reveal-garden.webp';
-const giftOpeningTime = 4.2;
-
-function subscribeToMotionPreference(notify: () => void) {
-  const media = window.matchMedia(motionQuery);
-  media.addEventListener('change', notify);
-  return () => media.removeEventListener('change', notify);
-}
-
-function prefersReducedMotion() {
-  return window.matchMedia(motionQuery).matches;
-}
 
 export function PartyStatus({ view, now }: { view: PartyView; now: number }) {
   const timeLeft = remainingTime(view.party, now);
@@ -46,30 +31,10 @@ export function Reveal({ view, now }: { view: PartyView; now: number }) {
     <h1>The big reveal</h1>
     <p className="reveal-count" role="status" aria-atomic="true">{seconds || 'Revealing…'}</p>
   </>;
-  return <GardenReveal key={view.party.round} gender={view.gender} />;
-}
-
-function GardenReveal({ gender }: { gender: NonNullable<PartyView['gender']> }) {
-  const reducedMotion = useSyncExternalStore(subscribeToMotionPreference, prefersReducedMotion, () => true);
-  const [showResult, setShowResult] = useState(false);
-  const [videoFailed, setVideoFailed] = useState(false);
-  const usePoster = reducedMotion || videoFailed;
-  const revealed = usePoster || showResult;
-
-  return <div className={`reveal-result${revealed ? ` ${gender}` : ''}`}>
-    <div role="status"><h1 key={String(revealed)} className={revealed ? 'reveal-heading' : undefined}>
-      {revealed ? `It’s a ${gender}!` : 'The big reveal'}
-    </h1></div>
-    {usePoster ? <Image className="reveal-media" src={gardenPoster} width={960} height={540}
-      alt="Parents in a sari and kurta opening a gift box in a flowering garden" unoptimized loading="eager" />
-      : <video className="reveal-media" width={960} height={540} src="/reveal-garden.mp4"
-        aria-label="Animated parents meeting and opening a gift box in a flowering garden"
-        autoPlay muted playsInline controls
-        onTimeUpdate={event => { if (event.currentTarget.currentTime >= giftOpeningTime) setShowResult(true); }}
-        onEnded={() => setShowResult(true)} onError={() => setVideoFailed(true)} />}
-    {!usePoster && <div className="reveal-skip">
-      {!revealed && <button className="text-button" type="button"
-        onClick={() => setShowResult(true)}>Show result now</button>}
-    </div>}
+  return <div className={`reveal-result ${view.gender}`}>
+    <div role="status"><h1 className="reveal-heading">It’s a {view.gender}!</h1></div>
+    {/* Preserve the supplied JPEG bytes and show the full frame. */}
+    <Image className="reveal-media" src="/reveal-photo.jpg" width={1122} height={1402}
+      alt="Expectant parents on a beach at sunset with an ultrasound image in the sky" unoptimized loading="eager" />
   </div>;
 }
